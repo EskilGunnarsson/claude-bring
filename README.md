@@ -81,9 +81,17 @@ Cloudflare's free plan, so it's always reachable. The local connector stays as a
 can keep both.
 
 - **Your Bring login lives in Worker secrets** (`BRING_EMAIL`, `BRING_PASSWORD`, optionally `BRING_LIST`).
-- **The endpoint is behind OAuth.** When you connect it in claude.ai, a sign-in page opens. It
-  only accepts the Bring login stored in those secrets, and it locks out an IP address after
-  10 wrong tries in an hour. claude.ai then gets a token and refreshes it for a year.
+- **The endpoint is behind OAuth.** When someone connects it in claude.ai, a sign-in page opens.
+  It locks out an IP address after 10 wrong tries in an hour. claude.ai then gets a token and
+  refreshes it for a year.
+- **Friends can use it with their own Bring account.** They add the same URL and sign in with
+  their own Bring login, and they only ever see their own lists. Your login is checked against
+  the secrets; anyone else's is checked with Bring. Their password is never stored. Their grant
+  keeps only Bring's access and refresh tokens, encrypted by the OAuth library, and the Worker
+  renews them when claude.ai refreshes its token.
+- **Limit who can connect** by setting the `ALLOWED_EMAILS` secret to a comma-separated list of
+  Bring emails. You can always connect. Without it, anyone with a Bring account who has the URL
+  can connect, but only to their own lists.
 
 ### Deploy
 
@@ -121,11 +129,17 @@ LIVE="The Atelier" node remote/cloudflare/test-flow.mjs https://bring-mcp.<your-
 3. Click **Connect**. On the sign-in page, enter your Bring email and password.
 4. On your phone, close and reopen the Claude app. In a chat, tap **+** and turn on **Bring**.
 
-To cut off access, remove the connector on claude.ai. To lock out every connected client, delete
-the `OAUTH_KV` namespace's keys in the Cloudflare dashboard, or change your Bring password and
-run `npx wrangler secret put BRING_PASSWORD` in `remote/cloudflare`.
+### Share it with friends
 
-## Phone and claude.ai via Supabase (alternative)
+Send them `https://bring-mcp.<your-subdomain>.workers.dev`. That page shows the connector URL
+and the same steps as above. They sign in with their own Bring email and password.
+
+To cut off access, remove the connector on claude.ai. To lock out every connected client, delete
+the `OAUTH_KV` namespace's keys in the Cloudflare dashboard. Your own access also ends if you
+change your Bring password: run `npx wrangler secret put BRING_PASSWORD` in `remote/cloudflare`
+with the new one.
+
+## Phone and claude.ai via Supabase (older alternative)
 
 The connector above runs on your Mac, so the Claude phone app and claude.ai in a browser can't reach it. For those, deploy the TypeScript version in [`remote/`](remote/supabase/functions/bring-mcp) as a free [Supabase](https://supabase.com) Edge Function, then add it to claude.ai as a custom connector. Connectors added on claude.ai also show up in the phone app.
 

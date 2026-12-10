@@ -38,13 +38,13 @@ ok((r.headers.get("x-frame-options") || "") === "DENY", "sign-in page can't be f
 if (!email) { console.log("no credentials given, stopping before sign-in"); process.exit(); }
 
 r = await fetch(authUrl, { method: "POST", body: new URLSearchParams({ email: "x@y.z", password: "nope" }), redirect: "manual" });
-ok(r.status === 401 && (await r.text()).includes("not the Bring login"), "wrong login rejected");
+ok(r.status === 401 && (await r.text()).includes("Wrong Bring email or password"), "wrong login rejected");
 
 r = await fetch(authUrl, { method: "POST", body: new URLSearchParams({ email, password }), redirect: "manual" });
 if (r.status !== 302) {
   const msg = ((await r.text()).match(/class="error"[^>]*>([^<]*)</) || [])[1] || "(no message)";
   console.log(`Sign-in failed with HTTP ${r.status}: ${msg}`);
-  if (r.status === 401) console.log("The email or password doesn't match the BRING_EMAIL / BRING_PASSWORD secrets. Set them again with `npx wrangler secret put BRING_EMAIL` and `npx wrangler secret put BRING_PASSWORD` in remote/cloudflare.");
+  if (r.status === 401) console.log("Bring didn't accept that email and password. Check them in the Bring app.");
   if (!password) console.log("No password given: set PW first (see the top of this file).");
   process.exit(1);
 }
